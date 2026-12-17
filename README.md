@@ -127,6 +127,10 @@ The root `vercel.json` configures Vercel to build this Vite app into `dist` and 
 
 The GitHub Pages deployment works without a hosted API by using demo mode. It includes the sample catalog and stores demo accounts, cart, wishlist, and activity in the current browser only. Data is not shared with other visitors and is not securely authenticated. Checkout is a local demo and does not process payments.
 
+### Cloudflare Pages browser demo
+
+To publish the same browser-only demo at a Cloudflare Pages address, connect this repository in Cloudflare Pages and set the build command to `VITE_DEMO_MODE=true VITE_BASE_PATH=/ npm run build` with `dist` as the output directory. Leave `VITE_API_URL` unset. Choose `shop-ai` as the Pages project name if available; the resulting free address is `https://shop-ai.pages.dev`.
+
 ### Build the frontend for hosting
 
 1. Make sure the FastAPI backend and PostgreSQL database are deployed and reachable from the public internet over HTTPS. A local `localhost:8000` API is not reachable by website visitors. If the hosting plan cannot run Python/FastAPI, host the API on a Python-capable service and keep the frontend on the static host.
