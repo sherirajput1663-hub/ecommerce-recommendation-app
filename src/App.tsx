@@ -3,7 +3,9 @@ import type { FormEvent, MouseEvent } from 'react';
 import {
   api,
   ApiError,
+  DEMO_MODE,
   getAccessToken,
+  setDemoCatalog,
   setAccessToken,
   type ActivityAction,
   type ActivityEntry,
@@ -201,6 +203,8 @@ const INITIAL_PRODUCTS: Product[] = [
     boughtWith: [1, 3]
   }
 ];
+
+if (DEMO_MODE) setDemoCatalog(INITIAL_PRODUCTS);
 
 const CATEGORIES = [
   'All',
@@ -650,6 +654,12 @@ export default function App() {
             : 'bg-slate-50 text-slate-900'
       }`}
     >
+      {DEMO_MODE && (
+        <div role="status" className="bg-amber-50 px-4 py-2 text-center text-xs text-amber-900">
+          Demo mode: data stays in this browser. Do not use real passwords; no real payment is processed.
+        </div>
+      )}
+
       {/* Toast Notification */}
       {toastNotification && (
         <div className="fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 animate-bounce">
@@ -943,7 +953,9 @@ export default function App() {
                 <span>
                   {isCustomerPortal
                     ? 'CUSTOMER DASHBOARD · PERSONALIZED FOR YOU'
-                    : 'Real-Time Hybrid Recommendation Engine'}
+                    : DEMO_MODE
+                      ? 'Browser Demo Recommendation Engine'
+                      : 'Real-Time Hybrid Recommendation Engine'}
                 </span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
@@ -953,6 +965,11 @@ export default function App() {
                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-cyan-300">
                       {currentUser.name}
                     </span>
+                  </>
+                ) : DEMO_MODE ? (
+                  <>
+                    Browse the sample catalog, save items, and see recommendations update from
+                    your activity. Demo data stays in this browser.
                   </>
                 ) : (
                   <>
@@ -2373,7 +2390,9 @@ export default function App() {
                 </div>
 
                 <p className="relative text-xs text-indigo-200/70">
-                  Secure access for ShopAI customers and administrators.
+                  {DEMO_MODE
+                    ? 'Browser demo only. Do not use real account credentials.'
+                    : 'Secure access for ShopAI customers and administrators.'}
                 </p>
               </aside>
 
@@ -2437,6 +2456,13 @@ export default function App() {
                       Admin
                     </button>
                   </div>
+
+                  {DEMO_MODE && authMode === 'admin' && authTab === 'login' && (
+                    <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                      Demo admin: <strong>admin@shopai.demo</strong> / <strong>shopai-demo</strong>.
+                      This browser-only demo is not secure for real accounts.
+                    </p>
+                  )}
 
                   <div>
                     <div className="mb-4 flex items-center justify-between">

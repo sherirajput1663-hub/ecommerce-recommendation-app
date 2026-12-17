@@ -1,9 +1,3 @@
----
-title: ShopAI Recommendation API
-sdk: docker
-app_port: 7860
----
-
 # ShopAI — AI-Based E-Commerce Recommendation System
 
 ShopAI is a full-stack shopping application with a React and TypeScript storefront, a Python FastAPI backend, and a PostgreSQL database. Customers can browse and shop with personalized recommendations, while administrators use a separate portal to manage the catalog and review store activity.
@@ -129,6 +123,10 @@ The root `vercel.json` configures Vercel to build this Vite app into `dist` and 
 4. Deploy or redeploy the Vercel project. In the backend host settings, set `CORS_ORIGINS` to the exact deployed frontend origin, such as `https://your-project.vercel.app`, and configure the backend’s private database and authentication variables there.
 5. Check `https://your-api-host.example/api/health`, then open the Vercel deployment and verify the catalog loads. If you change `VITE_API_URL`, trigger a new deployment.
 
+### GitHub Pages browser demo
+
+The GitHub Pages deployment works without a hosted API by using demo mode. It includes the sample catalog and stores demo accounts, cart, wishlist, and activity in the current browser only. Data is not shared with other visitors and is not securely authenticated. Checkout is a local demo and does not process payments.
+
 ### Build the frontend for hosting
 
 1. Make sure the FastAPI backend and PostgreSQL database are deployed and reachable from the public internet over HTTPS. A local `localhost:8000` API is not reachable by website visitors. If the hosting plan cannot run Python/FastAPI, host the API on a Python-capable service and keep the frontend on the static host.
@@ -158,21 +156,6 @@ The root `vercel.json` configures Vercel to build this Vite app into `dist` and 
 - Verify `https://<your-api-host>/api/health` reports a connected database, then test product loading, customer sign-in, and admin sign-in on the deployed frontend.
 
 The frontend defaults to `http://localhost:8000` only during Vite development. In a production build, it uses `VITE_API_URL`, or the website's own origin if that variable is unset. The same-origin fallback requires the web host to reverse-proxy `/api` requests to FastAPI.
-
-### Free demo deployment with Hugging Face and Neon
-
-The root `Dockerfile` runs the FastAPI service on Hugging Face Spaces. Create a free PostgreSQL database on Neon, then create a **blank Docker Space**. Add these values in the Space's **Settings → Variables and secrets**:
-
-- `DATABASE_URL`: Neon connection string, using the `postgresql://` URL Neon provides.
-- `SECRET_KEY`: a private random string of at least 32 characters.
-- `CORS_ORIGINS`: `https://sherirajput1663-hub.github.io`
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: private credentials for the administrator account.
-
-In the GitHub repository, add the `HF_TOKEN` secret (a Hugging Face write token) and an `HF_SPACE` Actions variable with the Space ID, in `username/space-name` format, under **Settings → Secrets and variables → Actions**. Run **Deploy API to Hugging Face**. Verify `https://<your-space-name>.hf.space/api/health`.
-
-Then add an Actions variable named `VITE_API_URL` with the Space origin only (for example, `https://your-space-name.hf.space`). Rerun **Deploy to GitHub Pages** to rebuild the frontend with the API URL.
-
-Free services can sleep or impose usage limits. Keep database and authentication credentials in the hosting provider's secret settings; never put them in the repository or a `VITE_*` variable.
 
 ## Environment configuration
 

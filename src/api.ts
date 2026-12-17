@@ -1,3 +1,8 @@
+import { ApiError } from './apiError';
+import { demoApi, setDemoCatalog } from './demoApi';
+
+export { ApiError, setDemoCatalog };
+
 export type UserRole = 'customer' | 'admin';
 export type ActivityAction = 'VIEW' | 'WISHLIST' | 'CART';
 
@@ -78,19 +83,11 @@ interface AuthResponse {
 }
 
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true' && !configuredApiUrl;
 const API_URL = (
   configuredApiUrl || (import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin)
 ).replace(/\/+$/, '');
 const TOKEN_KEY = 'shopai_access_token';
-
-export class ApiError extends Error {
-  readonly status: number;
-
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
-  }
-}
 
 export function getAccessToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
@@ -140,54 +137,90 @@ function jsonBody(value: unknown): string {
 }
 
 export const api = {
-  health: () => request<{ status: string; database: string }>('/api/health'),
-  products: () => request<Product[]>('/api/products'),
+  health: () => (DEMO_MODE
+    ? demoApi.health()
+    : request<{ status: string; database: string }>('/api/health')),
+  products: () => (DEMO_MODE ? demoApi.products() : request<Product[]>('/api/products')),
   login: (email: string, password: string) =>
-    request<AuthResponse>('/api/auth/login', {
-      method: 'POST',
-      body: jsonBody({ email, password }),
-    }),
+    DEMO_MODE
+      ? demoApi.login(email, password)
+      : request<AuthResponse>('/api/auth/login', {
+          method: 'POST',
+          body: jsonBody({ email, password }),
+        }),
   register: (name: string, email: string, password: string) =>
-    request<AuthResponse>('/api/auth/register', {
-      method: 'POST',
-      body: jsonBody({ name, email, password }),
-    }),
-  currentUser: () => request<UserProfile>('/api/auth/me'),
-  recommendations: () => request<RecommendationFeed>('/api/recommendations'),
+    DEMO_MODE
+      ? demoApi.register(name, email, password)
+      : request<AuthResponse>('/api/auth/register', {
+          method: 'POST',
+          body: jsonBody({ name, email, password }),
+        }),
+  currentUser: () => (DEMO_MODE
+    ? demoApi.currentUser(getAccessToken())
+    : request<UserProfile>('/api/auth/me')),
+  recommendations: () => (DEMO_MODE
+    ? demoApi.recommendations(getAccessToken())
+    : request<RecommendationFeed>('/api/recommendations')),
   trackActivity: (productId: number, action: ActivityAction) =>
-    request<ActivityEntry>('/api/activities', {
-      method: 'POST',
-      body: jsonBody({ productId, action }),
-    }),
+    DEMO_MODE
+      ? demoApi.trackActivity(getAccessToken(), productId, action)
+      : request<ActivityEntry>('/api/activities', {
+          method: 'POST',
+          body: jsonBody({ productId, action }),
+        }),
   similarProducts: (productId: number) =>
-    request<SimilarProduct[]>(`/api/recommendations/${productId}/similar`),
-  bundles: (productId: number) =>
-    request<Product[]>(`/api/recommendations/${productId}/bundles`),
-  cart: () => request<CartItem[]>('/api/cart'),
+    DEMO_MODE
+      ? demoApi.similarProducts(productId)
+      : request<SimilarProduct[]>(`/api/recommendations/${productId}/similar`),
+  bundles: (productId: number) => (DEMO_MODE
+    ? demoApi.bundles(productId)
+    : request<Product[]>(`/api/recommendations/${productId}/bundles`)),
+  cart: () => (DEMO_MODE
+    ? demoApi.cart(getAccessToken())
+    : request<CartItem[]>('/api/cart')),
   addCartItem: (productId: number, quantity = 1) =>
-    request<CartItem[]>('/api/cart/items', {
-      method: 'POST',
-      body: jsonBody({ productId, quantity }),
-    }),
+    DEMO_MODE
+      ? demoApi.addCartItem(getAccessToken(), productId, quantity)
+      : request<CartItem[]>('/api/cart/items', {
+          method: 'POST',
+          body: jsonBody({ productId, quantity }),
+        }),
   updateCartItem: (productId: number, quantity: number) =>
-    request<CartItem[]>(`/api/cart/items/${productId}`, {
-      method: 'PUT',
-      body: jsonBody({ quantity }),
-    }),
-  wishlist: () => request<Product[]>('/api/wishlist'),
+    DEMO_MODE
+      ? demoApi.updateCartItem(getAccessToken(), productId, quantity)
+      : request<CartItem[]>(`/api/cart/items/${productId}`, {
+          method: 'PUT',
+          body: jsonBody({ quantity }),
+        }),
+  wishlist: () => (DEMO_MODE
+    ? demoApi.wishlist(getAccessToken())
+    : request<Product[]>('/api/wishlist')),
   addWishlistItem: (productId: number) =>
-    request<Product[]>(`/api/wishlist/${productId}`, { method: 'POST' }),
+    DEMO_MODE
+      ? demoApi.addWishlistItem(getAccessToken(), productId)
+      : request<Product[]>(`/api/wishlist/${productId}`, { method: 'POST' }),
   removeWishlistItem: (productId: number) =>
-    request<Product[]>(`/api/wishlist/${productId}`, { method: 'DELETE' }),
-  checkout: () =>
-    request<{ id: number; total: number }>('/api/orders', { method: 'POST' }),
+    DEMO_MODE
+      ? demoApi.removeWishlistItem(getAccessToken(), productId)
+      : request<Product[]>(`/api/wishlist/${productId}`, { method: 'DELETE' }),
+  checkout: () => (DEMO_MODE
+    ? demoApi.checkout(getAccessToken())
+    : request<{ id: number; total: number }>('/api/orders', { method: 'POST' })),
   addProduct: (product: NewProduct) =>
-    request<Product>('/api/products', {
-      method: 'POST',
-      body: jsonBody(product),
-    }),
+    DEMO_MODE
+      ? demoApi.addProduct(getAccessToken(), product)
+      : request<Product>('/api/products', {
+          method: 'POST',
+          body: jsonBody(product),
+        }),
   deleteProduct: (productId: number) =>
-    request<void>(`/api/products/${productId}`, { method: 'DELETE' }),
-  adminAnalytics: () => request<Analytics>('/api/admin/analytics'),
-  adminActivities: () => request<ActivityEntry[]>('/api/admin/activities'),
+    DEMO_MODE
+      ? demoApi.deleteProduct(getAccessToken(), productId)
+      : request<void>(`/api/products/${productId}`, { method: 'DELETE' }),
+  adminAnalytics: () => (DEMO_MODE
+    ? demoApi.adminAnalytics(getAccessToken())
+    : request<Analytics>('/api/admin/analytics')),
+  adminActivities: () => (DEMO_MODE
+    ? demoApi.adminActivities(getAccessToken())
+    : request<ActivityEntry[]>('/api/admin/activities')),
 };
